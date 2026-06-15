@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: terrain-rental-task5
+  labels:
+    app: terrain-rental-task5
+spec:
+  containers:
+    - name: web-server
+      image: terrain-rental-task5-web:latest
+      imagePullPolicy: IfNotPresent
+      securityContext:
+        capabilities:
+          add: ["NET_ADMIN"]
+      ports:
+        - containerPort: 8080
+          name: springboot
+        - containerPort: 80
+          name: nginx
+        - containerPort: 22
+          name: ssh
+      env:
+        - name: SERVER_ROLE
+          value: web
+        - name: VIRTUAL_IP
+          value: 172.28.0.100
+        - name: KEEPALIVED_STATE
+          value: BACKUP
+        - name: KEEPALIVED_PRIORITY
+          value: "100"
+        - name: SPRINGBOOT_REPO_URL
+          value: https://github.com/HoklengPro/DevOpsFinal2027.git
+        - name: DB_HOST
+          value: 127.0.0.1
+        - name: DB_NAME
+          value: HoklengPro-db
+        - name: DB_USER
+          value: root
+        - name: DB_PASSWORD
+          value: Hello@123
+    - name: web-load-balancer
+      image: terrain-rental-task5-web:latest
+      imagePullPolicy: IfNotPresent
+      securityContext:
+        capabilities:
+          add: ["NET_ADMIN"]
+      ports:
+        - containerPort: 80
+          hostPort: 8090
+          name: lb-http
+        - containerPort: 22
+          hostPort: 8022
+          name: lb-ssh
+      env:
+        - name: SERVER_ROLE
+          value: lb
+        - name: VIRTUAL_IP
+          value: 172.28.0.100
+        - name: KEEPALIVED_STATE
+          value: MASTER
+        - name: KEEPALIVED_PRIORITY
+          value: "101"
+        - name: WEB_BACKEND_HOST
+          value: 127.0.0.1
+    - name: mysql
+      image: docker.io/library/mysql:8.4
+      ports:
+        - containerPort: 3306
+          name: mysql
+      env:
+        - name: MYSQL_ROOT_PASSWORD
+          value: Hello@123
+        - name: MYSQL_DATABASE
+          value: HoklengPro-db
+      volumeMounts:
+        - name: mysql-data
+          mountPath: /var/lib/mysql
+  volumes:
+    - name: mysql-data
+      emptyDir: {}

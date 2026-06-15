@@ -10,20 +10,24 @@ RUN apt-get update \
         git \
         mysql-client \
         nginx \
+        keepalived \
         openssh-server \
         php-cli \
         rsync \
         supervisor \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /var/run/sshd /etc/nginx/conf.d \
+    && mkdir -p /var/run/sshd /etc/nginx/conf.d /etc/keepalived \
     && sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin yes/' /etc/ssh/sshd_config \
     && sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config \
     && echo 'root:Hello@123' | chpasswd \
     && rm -f /etc/nginx/sites-enabled/default
 
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY nginx/lb.conf /etc/nginx/lb.conf.template
+COPY keepalived.conf.template /etc/keepalived/keepalived.conf.template
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY supervisord-lb.conf /etc/supervisor/conf.d/supervisord-lb.conf
 
 RUN cat > /usr/local/bin/entrypoint.sh <<'EOF'
 #!/usr/bin/env bash
@@ -84,9 +88,37 @@ RUNSCRIPT
 chmod +x /usr/local/bin/run-springboot.sh
 mkdir -p /var/log/supervisor
 
+SERVER_ROLE="${SERVER_ROLE:-web}"
+VIRTUAL_IP="${VIRTUAL_IP:-172.28.0.100}"
+KEEPALIVED_STATE="${KEEPALIVED_STATE:-BACKUP}"
+KEEPALIVED_PRIORITY="${KEEPALIVED_PRIORITY:-100}"
+WEB_BACKEND_HOST="${WEB_BACKEND_HOST:-web-server}"
+
+sed \
+  -e "s/__VIRTUAL_IP__/${VIRTUAL_IP}/g" \
+  -e "s/__KEEPALIVED_STATE__/${KEEPALIVED_STATE}/g" \
+  -e "s/__KEEPALIVED_PRIORITY__/${KEEPALIVED_PRIORITY}/g" \
+  /etc/keepalived/keepalived.conf.template > /etc/keepalived/keepalived.conf
+
+if [[ "${SERVER_ROLE}" == "lb" ]]; then
+  sed "s/__WEB_BACKEND_HOST__/${WEB_BACKEND_HOST}/g" \
+    /etc/nginx/lb.conf.template > /etc/nginx/conf.d/default.conf
+  cp /etc/supervisor/conf.d/supervisord-lb.conf /etc/supervisor/conf.d/supervisord.conf
+else
+  cat >> /etc/supervisor/conf.d/supervisord.conf <<'SUPERVISOR_KEEPALIVED'
+
+[program:keepalived]
+command=/usr/sbin/keepalived -n -l
+autostart=true
+autorestart=true
+priority=40
+SUPERVISOR_KEEPALIVED
+fi
+
 exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
 EOF
- && chmod +x /usr/local/bin/entrypoint.sh
+
+RUN chmod +x /usr/local/bin/entrypoint.sh
 
 EXPOSE 22 80 8080
 

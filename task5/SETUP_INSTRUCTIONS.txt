@@ -1,0 +1,78 @@
+Task 5 infrastructure (Final Exam) — Web Load Balancer (CHOICE_A: Podman Compose)
+
+Requirements covered:
+- Web load balancer: identical image/machine as web-server
+- Shared virtual IP (Keepalived VRRP) with web-server
+- Website via load balancer: http://localhost:8090
+- SSH to load balancer: port 8022 (maps container port 22)
+- MySQL unchanged: HoklengPro-db / root / Hello@123
+
+Architecture:
+  Browser -> localhost:8090 -> web-load-balancer (nginx upstream)
+           -> web-server:80 -> Spring Boot :8080
+
+  Keepalived VIP 172.28.0.100 shared between:
+    - web-load-balancer (MASTER, priority 101)
+    - web-server (BACKUP, priority 100)
+
+--------------------------------------------------------------------
+1) Stop Task 2 stack first (same host ports)
+--------------------------------------------------------------------
+
+   cd task2
+   podman compose down
+
+--------------------------------------------------------------------
+2) Start Task 5 stack
+--------------------------------------------------------------------
+
+   cd task5
+   podman compose up -d --build
+
+3) Wait for Spring Boot on web-server
+
+   podman logs -f final-task5-web
+
+4) Test load balancer website
+
+   curl http://localhost:8090/api/terrains
+
+5) Test SSH on load balancer
+
+   ssh -p 8022 root@localhost
+   password: Hello@123
+
+6) Verify shared virtual IP inside containers
+
+   podman exec final-task5-lb ip addr show eth0
+   podman exec final-task5-web ip addr show eth0
+
+   The MASTER (load balancer) should show 172.28.0.100/24 on eth0.
+
+7) Screenshots for submission
+
+   - podman compose ps
+   - curl http://localhost:8090/api/terrains
+   - ip addr showing VIP 172.28.0.100
+   - SSH login on port 8022
+
+8) Commit and push manually when ready
+
+   git add task5/ task2/web-server/
+   git commit -m "Add Task 5 web load balancer with shared VIP"
+   git push
+
+Stop stack:
+
+   cd task5
+   podman compose down
+
+Ports:
+  8090 = load balancer website (nginx)
+  8022 = load balancer SSH
+  8080 = web-server Spring Boot (direct)
+  8081 = web-server nginx (direct)
+  9022 = web-server SSH (direct)
+  3308 = MySQL
+
+Optional Kubernetes manifest: task5/kubernetes/task5-pod.yaml

@@ -1,0 +1,83 @@
+# Task 5 — Web load balancer
+services:
+  mysql:
+    image: docker.io/library/mysql:8.4
+    container_name: final-task5-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Hello@123
+      MYSQL_DATABASE: HoklengPro-db
+    ports:
+      - "3308:3306"
+    volumes:
+      - task5_mysql_data:/var/lib/mysql
+    networks:
+      terrain-net:
+        ipv4_address: 172.28.0.20
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pHello@123"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  web-server:
+    build:
+      context: ../task2/web-server
+    container_name: final-task5-web
+    depends_on:
+      mysql:
+        condition: service_healthy
+    cap_add:
+      - NET_ADMIN
+    environment:
+      SERVER_ROLE: web
+      VIRTUAL_IP: 172.28.0.100
+      KEEPALIVED_STATE: BACKUP
+      KEEPALIVED_PRIORITY: 100
+      SPRINGBOOT_REPO_URL: https://github.com/HoklengPro/DevOpsFinal2027.git
+      DB_HOST: mysql
+      DB_NAME: HoklengPro-db
+      DB_USER: root
+      DB_PASSWORD: Hello@123
+    ports:
+      - "8080:8080"
+      - "8081:80"
+      - "9022:22"
+    volumes:
+      - ..:/workspace/terrain-rental-api:Z
+      - task5_gradle_cache:/root/.gradle
+    networks:
+      terrain-net:
+        ipv4_address: 172.28.0.10
+
+  web-load-balancer:
+    build:
+      context: ../task2/web-server
+    container_name: final-task5-lb
+    depends_on:
+      - web-server
+    cap_add:
+      - NET_ADMIN
+    environment:
+      SERVER_ROLE: lb
+      VIRTUAL_IP: 172.28.0.100
+      KEEPALIVED_STATE: MASTER
+      KEEPALIVED_PRIORITY: 101
+      WEB_BACKEND_HOST: web-server
+    ports:
+      - "8090:80"
+      - "8022:22"
+    networks:
+      terrain-net:
+        ipv4_address: 172.28.0.11
+
+networks:
+  terrain-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  task5_mysql_data:
+  task5_gradle_cache:

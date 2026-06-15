@@ -1,0 +1,87 @@
+Task 6 infrastructure (Final Exam) — phpMyAdmin + remote access
+
+Requirements covered:
+- phpMyAdmin to manage MySQL (HoklengPro-db)
+- Access from another PC on the same Wi‑Fi/LAN
+
+Uses the MySQL container from Task 5:
+  container: final-task5-mysql
+  database: HoklengPro-db
+  user: root
+  password: Hello@123
+
+--------------------------------------------------------------------
+1) Start Task 5 MySQL first (if not already running)
+--------------------------------------------------------------------
+
+   cd task5
+   podman compose up -d
+
+--------------------------------------------------------------------
+2) Start phpMyAdmin
+--------------------------------------------------------------------
+
+   cd task6
+   podman compose up -d
+
+3) Open phpMyAdmin on this Mac
+
+   http://localhost:8085
+
+   Login:
+   - Server: mysql   (auto-filled)
+   - Username: root
+   - Password: Hello@123
+
+4) Open from another PC (remote access)
+--------------------------------------------------------------------
+
+   a) Find your Mac IP on the LAN:
+
+      ipconfig getifaddr en0
+
+      Example: 10.56.221.101
+
+   b) On the remote PC browser:
+
+      http://<YOUR_MAC_IP>:8085
+
+      Example: http://10.56.221.101:8085
+
+   c) Login with root / Hello@123 and select database HoklengPro-db
+
+   Both PCs must be on the same network (same Wi‑Fi/classroom LAN).
+
+5) Optional: connect remote PC directly to MySQL (without phpMyAdmin)
+--------------------------------------------------------------------
+
+   Host: <YOUR_MAC_IP>
+   Port: 3308
+   User: root
+   Password: Hello@123
+   Database: HoklengPro-db
+
+6) Screenshots for submission
+--------------------------------------------------------------------
+
+   - podman compose ps   (task6)
+   - Browser: phpMyAdmin login page at http://localhost:8085
+   - Browser: HoklengPro-db tables visible in phpMyAdmin
+   - Remote PC opening http://<MAC_IP>:8085 (if required by teacher)
+
+7) If remote PC cannot connect
+--------------------------------------------------------------------
+
+   - Mac Firewall: System Settings -> Network -> Firewall -> allow incoming for Podman
+   - Confirm Task 5 MySQL is up: podman ps | grep final-task5-mysql
+   - Confirm port is listening: lsof -i :8085
+   - Test from Mac first: curl -I http://localhost:8085
+
+Stop phpMyAdmin:
+
+   cd task6
+   podman compose down
+
+Ports:
+  8085 = phpMyAdmin web UI (local + remote LAN)
+  3308 = MySQL direct access (from Task 5)

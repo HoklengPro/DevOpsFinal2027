@@ -1,0 +1,23 @@
+# Task 6 — phpMyAdmin for MySQL (connects to Task 5 MySQL on task5_terrain-net)
+services:
+  phpmyadmin:
+    image: docker.io/phpmyadmin/phpmyadmin:5.2
+    container_name: final-task6-phpmyadmin
+    restart: unless-stopped
+    depends_on: []
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: Hello@123
+      MYSQL_ROOT_PASSWORD: Hello@123
+      UPLOAD_LIMIT: 64M
+    ports:
+      # 0.0.0.0 so another PC on the same network can open phpMyAdmin
+      - "0.0.0.0:8085:80"
+    networks:
+      - task5_terrain-net
+
+networks:
+  task5_terrain-net:
+    external: true

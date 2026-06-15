@@ -1,0 +1,18 @@
+global_defs {
+    script_user root
+}
+
+vrrp_instance VI_1 {
+    state __KEEPALIVED_STATE__
+    interface eth0
+    virtual_router_id 51
+    priority __KEEPALIVED_PRIORITY__
+    advert_int 1
+    authentication {
+        auth_type PASS
+        auth_pass Hello@123
+    }
+    virtual_ipaddress {
+        __VIRTUAL_IP__/24 dev eth0
+    }
+}
