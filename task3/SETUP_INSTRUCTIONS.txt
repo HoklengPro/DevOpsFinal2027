@@ -1,0 +1,34 @@
+Task 3 infrastructure (Final Exam) — Ansible
+
+Requirements covered:
+- Ansible playbook logs into Task 2 web server (SSH port 9022)
+- git pull with no local changes (git reset --hard first)
+- composer + npm build when those files exist (Spring Boot uses Gradle build)
+- tests run with SQLite profile (prod remains MySQL)
+- MySQL backup saved as backup.sql at repo root
+
+Prerequisites:
+1) Task 2 stack must be running:
+   cd task2
+   podman compose up -d
+
+2) Push latest code to GitHub branch configured in:
+   task3/ansible/group_vars/all.yml
+
+Run Ansible playbook (after push):
+   cd task3/ansible
+   ansible-playbook -i inventory.ini playbook.yml
+
+For local testing before push (skip git reset/pull):
+   ansible-playbook -i inventory.ini playbook.yml --skip-tags git
+
+Screenshot command for tests (SQLite):
+   ./gradlew test --no-daemon
+
+Verify files at repo root:
+   cat backup.sql | head
+   cat src/test/resources/application.properties
+
+Stop Task 2 stack:
+   cd task2
+   podman compose down

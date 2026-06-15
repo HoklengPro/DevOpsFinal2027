@@ -1,0 +1,12 @@
+app_dir: /workspace/terrain-rental-api
+git_repo_url: https://github.com/HoklengPro/DevOpsFinal2027.git
+git_branch: task2-infrastructure
+db_host: mysql
+db_name: HoklengPro-db
+db_user: root
+db_password: Hello@123
+local_repo_root: "{{ playbook_dir }}/../.."
+java_home: /opt/java/openjdk
+gradle_env:
+  JAVA_HOME: /opt/java/openjdk
+  PATH: "/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
