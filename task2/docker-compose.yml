@@ -1,0 +1,42 @@
+services:
+  web-server:
+    build:
+      context: ./web-server
+    container_name: final-task2-web
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRINGBOOT_REPO_URL: https://github.com/HoklengPro/DevOpsFinal2027.git
+      DB_HOST: mysql
+      DB_NAME: HoklengPro-db
+      DB_USER: root
+      DB_PASSWORD: Hello@123
+    ports:
+      - "8080:8080"
+      - "8081:80"
+      - "9022:22"
+    volumes:
+      - ..:/workspace/terrain-rental-api:Z
+      - task2_gradle_cache:/root/.gradle
+
+  mysql:
+    image: docker.io/library/mysql:8.4
+    container_name: final-task2-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: Hello@123
+      MYSQL_DATABASE: HoklengPro-db
+    ports:
+      - "3308:3306"
+    volumes:
+      - task2_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pHello@123"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  task2_mysql_data:
+  task2_gradle_cache:

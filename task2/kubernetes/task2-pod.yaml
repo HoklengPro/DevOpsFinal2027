@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: terrain-rental-task2
+  labels:
+    app: terrain-rental-task2
+spec:
+  containers:
+    - name: web-server
+      image: terrain-rental-task2-web:latest
+      imagePullPolicy: IfNotPresent
+      ports:
+        - containerPort: 8080
+          name: springboot
+        - containerPort: 80
+          name: nginx
+        - containerPort: 22
+          name: ssh
+      env:
+        - name: SPRINGBOOT_REPO_URL
+          value: https://github.com/HoklengPro/DevOpsFinal2027.git
+        - name: DB_HOST
+          value: 127.0.0.1
+        - name: DB_NAME
+          value: HoklengPro-db
+        - name: DB_USER
+          value: root
+        - name: DB_PASSWORD
+          value: Hello@123
+    - name: mysql
+      image: docker.io/library/mysql:8.4
+      ports:
+        - containerPort: 3306
+          name: mysql
+      env:
+        - name: MYSQL_ROOT_PASSWORD
+          value: Hello@123
+        - name: MYSQL_DATABASE
+          value: HoklengPro-db
+      volumeMounts:
+        - name: mysql-data
+          mountPath: /var/lib/mysql
+  volumes:
+    - name: mysql-data
+      emptyDir: {}

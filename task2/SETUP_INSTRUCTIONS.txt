@@ -1,0 +1,56 @@
+Task 2 infrastructure (Final Exam) — Podman Compose
+
+Requirements covered:
+- Web server container: JDK 23+, NGINX :80 -> Spring Boot :8080, ports 8080 + 22
+- MySQL container: database HoklengPro-db, user root, password Hello@123
+- Kubernetes manifest: task2/kubernetes/task2-pod.yaml
+
+1) Start the stack
+
+   cd task2
+   podman compose up -d --build
+
+2) Wait until Spring Boot is healthy (first run can take several minutes)
+
+   podman logs -f final-task2-web
+
+3) Test endpoints
+
+   curl http://localhost:8080/api/terrains
+   curl http://localhost:8081/api/terrains
+
+4) SSH into web container (optional)
+
+   ssh -p 9022 root@localhost
+   password: Hello@123
+
+5) Generate exam output files at repo root
+
+   podman exec final-task2-web php -m > php-modules.txt
+   podman exec final-task2-mysql sh -lc "echo 'show tables;' | mysql -u root -pHello@123 HoklengPro-db" > mysql-tables.txt
+
+6) Screenshots for submission
+
+   - podman compose ps
+   - curl output for API
+   - php-modules.txt content
+   - mysql-tables.txt content
+
+7) Commit and push manually when ready
+
+   git add task2/ task2/kubernetes/task2-pod.yaml php-modules.txt mysql-tables.txt
+   git commit -m "Add Task 2 infrastructure"
+   git push
+
+Stop stack:
+
+   cd task2
+   podman compose down
+
+Remove data volumes:
+
+   podman compose down -v
+
+Notes:
+- Gradle cache is stored in the task2_gradle_cache volume so restarts are faster.
+- Port 8080 = Spring Boot, 8081 = NGINX proxy, 9022 = SSH, 3308 = MySQL.

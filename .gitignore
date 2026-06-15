@@ -36,3 +36,7 @@ build/
 ### Local overrides ###
 application-local.properties
 src/main/resources/application-local.properties
+
+### Task 2 local scripts (keep on machine only) ###
+task2/web-server/entrypoint.sh
+task2/scripts/collect-outputs.sh
