@@ -1,0 +1,105 @@
+Task 4 infrastructure (Final Exam) — Jenkins on your local computer
+
+Your teacher wants Jenkins installed on the local desktop machine (Mac),
+NOT inside Docker/Podman. Task 2 web/mysql containers are still used only
+for deployment target — Jenkins itself runs natively on your Mac.
+
+Requirements covered:
+- Jenkins on local desktop
+- Poll SCM every 5 minutes (in Jenkinsfile)
+- Auto build and test (Gradle)
+- Failure email to srengty@gmail.com + developer who committed
+- Ansible deploy to Task 2 web server after success
+- Jenkinsfile at repository root
+- jenkins-build-output.txt for submission
+
+--------------------------------------------------------------------
+1) Install Jenkins locally (Mac — Homebrew)
+--------------------------------------------------------------------
+
+   brew install jenkins-lts
+
+   # Spring Boot Task 2 uses port 8080. Homebrew defaults Jenkins to 8080 too,
+   # so start Jenkins on 9090 with the project script:
+   bash task4/start-jenkins-local.sh
+
+   Open Jenkins:
+   http://localhost:9090
+
+   Initial admin password:
+   cat ~/.jenkins/secrets/initialAdminPassword
+
+   First visit: copy initial admin password:
+   cat ~/.jenkins/secrets/initialAdminPassword
+
+   Install suggested plugins + Email Extension Plugin.
+
+--------------------------------------------------------------------
+2) Install tools Jenkins needs (on your Mac)
+--------------------------------------------------------------------
+
+   # Already required for this project:
+   brew install ansible openjdk@23
+
+   Gradle uses ./gradlew from the repo (no global Gradle needed).
+
+--------------------------------------------------------------------
+3) Configure email (Manage Jenkins -> System)
+--------------------------------------------------------------------
+
+   Extended E-mail Notification:
+   - SMTP server (Gmail app password or Mailgun)
+   - Default user e-mail suffix
+   - Test configuration
+
+--------------------------------------------------------------------
+4) Prerequisites before running the job
+--------------------------------------------------------------------
+
+   Task 2 stack must be running (deploy target):
+   cd task2
+   podman compose up -d
+
+   Code pushed to GitHub:
+   https://github.com/HoklengPro/DevOpsFinal2027.git
+
+--------------------------------------------------------------------
+5) Create Pipeline job in Jenkins
+--------------------------------------------------------------------
+
+   New Item -> Pipeline -> name: DevOpsFinal2027-HoklengPro
+
+   Pipeline -> Pipeline script from SCM:
+   - SCM: Git
+   - Repository URL: https://github.com/HoklengPro/DevOpsFinal2027.git
+   - Branch: */task3-infrastructure
+   - Script Path: Jenkinsfile
+
+   Save -> Build Now
+
+   Poll SCM every 5 minutes is already in Jenkinsfile (H/5 * * * *).
+
+--------------------------------------------------------------------
+6) Files to submit
+--------------------------------------------------------------------
+
+   - Jenkinsfile (upload or screenshot of job config)
+   - jenkins-build-output.txt (repo root)
+
+   Generate build output locally:
+   ./gradlew test --no-daemon 2>&1 | tee jenkins-build-output.txt
+
+--------------------------------------------------------------------
+7) Stop / start local Jenkins
+--------------------------------------------------------------------
+
+   brew services stop jenkins-lts
+   brew services start jenkins-lts
+
+--------------------------------------------------------------------
+Optional (NOT required for exam)
+--------------------------------------------------------------------
+
+   task4/docker-compose.yml is an optional container setup only.
+   Use local Jenkins (above) for submission unless your teacher
+   explicitly asks for Docker.

@@ -1,0 +1,55 @@
+---
+- name: Task 4 - Deploy to Task 2 web server after Jenkins build
+  hosts: webserver
+  gather_facts: true
+
+  tasks:
+    - name: Ensure application directory exists
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Check if git repository exists
+      ansible.builtin.stat:
+        path: "{{ app_dir }}/.git"
+      register: git_dir
+
+    - name: Fail when application directory is not a git repository
+      ansible.builtin.fail:
+        msg: "Expected git repo at {{ app_dir }}. Ensure Task 2 web-server volume mount is active."
+      when: not git_dir.stat.exists
+
+    - name: Discard local changes before git pull
+      ansible.builtin.command: git reset --hard HEAD
+      args:
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Pull latest code from GitHub
+      ansible.builtin.git:
+        repo: "{{ git_repo_url }}"
+        dest: "{{ app_dir }}"
+        version: "{{ git_branch }}"
+        update: true
+        force: true
+
+    - name: Write production MySQL credentials
+      ansible.builtin.copy:
+        dest: "{{ app_dir }}/src/main/resources/application-local.properties"
+        mode: "0644"
+        content: |
+          spring.datasource.username={{ db_user }}
+          spring.datasource.password={{ db_password }}
+
+    - name: Build Spring Boot on web server
+      ansible.builtin.command: ./gradlew build -x test --no-daemon
+      args:
+        chdir: "{{ app_dir }}"
+      environment: "{{ gradle_env | combine({'DB_USERNAME': db_user, 'DB_PASSWORD': db_password, 'SPRING_DATASOURCE_URL': 'jdbc:mysql://' + db_host + ':3306/' + db_name + '?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'}) }}"
+      changed_when: true
+
+    - name: Restart Spring Boot service
+      ansible.builtin.command: supervisorctl restart springboot
+      changed_when: true
+      failed_when: false

@@ -1,6 +1,6 @@
 app_dir: /workspace/terrain-rental-api
 git_repo_url: https://github.com/HoklengPro/DevOpsFinal2027.git
-git_branch: task2-infrastructure
+git_branch: task3-infrastructure
 db_host: mysql
 db_name: HoklengPro-db
 db_user: root

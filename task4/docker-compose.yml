@@ -1,0 +1,16 @@
+# OPTIONAL ONLY — exam uses local Jenkins (brew), not this file.
+services:
+  jenkins:
+    build:
+      context: ./jenkins
+    image: final-task4-jenkins:lts
+    container_name: final-task4-jenkins
+    user: root
+    ports:
+      - "9080:8080"
+      - "50000:50000"
+    volumes:
+      - jenkins_home_task4:/var/jenkins_home
+
+volumes:
+  jenkins_home_task4:
